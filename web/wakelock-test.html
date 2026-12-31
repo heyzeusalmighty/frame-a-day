@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake lock test</title>
+<style>
+  body { font: 20px/1.5 sans-serif; margin: 2em; background: #111; color: #eee; }
+  button { font: inherit; padding: .5em 1em; }
+  #status { font-size: 32px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Wake lock test</h1>
+<p id="status">Checking...</p>
+<p><button id="retry">Request wake lock again</button></p>
+<p id="info"></p>
+<pre id="log" style="white-space: pre-wrap"></pre>
+<p>If it says HELD, set the screen timeout to its shortest value, leave the tablet
+untouched for 10 minutes and check the screen is still on.</p>
+<script>
+(function () {
+  var status = document.getElementById('status');
+  var logBox = document.getElementById('log');
+  var held = false;
+
+  function log(text) {
+    logBox.textContent += new Date().toLocaleTimeString() + '  ' + text + '\n';
+  }
+  function show(text, colour) {
+    status.textContent = text;
+    status.style.color = colour;
+  }
+  function request() {
+    if (!('wakeLock' in navigator)) {
+      show(window.isSecureContext ? 'NOT SUPPORTED by this browser' : 'BLOCKED: page is not a secure context', '#f66');
+      return;
+    }
+    if (held) return;
+    navigator.wakeLock.request('screen').then(function (lock) {
+      held = true;
+      show('HELD', '#6f6');
+      log('wake lock acquired');
+      lock.addEventListener('release', function () {
+        held = false;
+        show('RELEASED', '#fc6');
+        log('wake lock released');
+      });
+    }, function (error) {
+      show('REFUSED', '#f66');
+      log(error.name + ': ' + error.message);
+    });
+  }
+
+  document.getElementById('info').textContent =
+    'Secure context: ' + window.isSecureContext + ' | ' + navigator.userAgent;
+  document.getElementById('retry').addEventListener('click', request);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') request();
+  });
+  request();
+})();
+</script>
+</body>
+</html>
