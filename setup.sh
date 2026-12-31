@@ -48,9 +48,11 @@ else
 fi
 
 pveam update >/dev/null
+# The list can hold several architectures; only the host's own will start.
+arch=$(dpkg --print-architecture)
 template=$(pveam available --section system | awk '{print $2}' |
-    grep -E '^debian-[0-9]+-standard' | sort -V | tail -n 1)
-[[ -n $template ]] || die "no Debian template available"
+    grep -E "^debian-[0-9]+-standard_.*_${arch}\." | sort -V | tail -n 1)
+[[ -n $template ]] || die "no Debian template available for $arch"
 pveam list "$template_storage" | grep -q "$template" ||
     pveam download "$template_storage" "$template"
 
